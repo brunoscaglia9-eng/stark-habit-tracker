@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatDateKey } from './utils';
 
 const MUSCLE_GROUPS = [
   { label: 'Pecho', emoji: '🫁' },
@@ -13,7 +14,7 @@ const MUSCLE_GROUPS = [
 ];
 
 function createEmptyExercise() {
-  return { id: Date.now().toString() + Math.random(), name: '', sets: '', reps: '' };
+  return { id: Date.now().toString() + Math.random(), name: '', sets: '', reps: '', weight: '' };
 }
 
 export default function AddWorkoutModal({ onClose, onAdd }) {
@@ -43,17 +44,21 @@ export default function AddWorkoutModal({ onClose, onAdd }) {
     const validExercises = exercises.filter((ex) => ex.name.trim());
     if (validExercises.length === 0) return;
 
+    const now = new Date();
     onAdd({
       id: Date.now().toString(),
       muscleGroup: muscleGroup.label,
       emoji: muscleGroup.emoji,
-      exercises: validExercises.map((ex) => ({
-        name: ex.name.trim(),
-        sets: parseInt(ex.sets) || 0,
-        reps: parseInt(ex.reps) || 0,
-      })),
-      date: new Date().toISOString(),
-      dateKey: new Date().toISOString().split('T')[0],
+      exercises: validExercises.map((ex) => {
+        const reps = parseInt(ex.reps) || 0;
+        const weight = parseFloat(String(ex.weight).replace(',', '.')) || 0;
+        return {
+          name: ex.name.trim(),
+          sets: Array.from({ length: Math.max(1, parseInt(ex.sets) || 1) }, () => ({ weight, reps, done: true })),
+        };
+      }),
+      date: now.toISOString(),
+      dateKey: formatDateKey(now),
     });
     onClose();
   };
@@ -98,17 +103,31 @@ export default function AddWorkoutModal({ onClose, onAdd }) {
                   />
                   <input
                     type="number"
-                    placeholder="Sets"
-                    value={ex.sets}
-                    onChange={(e) => updateExercise(ex.id, 'sets', e.target.value)}
+                    inputMode="decimal"
+                    placeholder="Kg"
+                    value={ex.weight}
+                    onChange={(e) => updateExercise(ex.id, 'weight', e.target.value)}
                     min="0"
+                    step="0.5"
+                    aria-label="Peso en kg"
                   />
                   <input
                     type="number"
+                    inputMode="numeric"
+                    placeholder="Series"
+                    value={ex.sets}
+                    onChange={(e) => updateExercise(ex.id, 'sets', e.target.value)}
+                    min="0"
+                    aria-label="Series"
+                  />
+                  <input
+                    type="number"
+                    inputMode="numeric"
                     placeholder="Reps"
                     value={ex.reps}
                     onChange={(e) => updateExercise(ex.id, 'reps', e.target.value)}
                     min="0"
+                    aria-label="Repeticiones"
                   />
                   <button
                     type="button"
